@@ -1,0 +1,16 @@
+# IDE files (IntelliJ, VSCode, etc.)
+.idea/
+*.iml
+.DS_Store
+
+# Frontend (relato-frontend)
+/relato-frontend/node_modules
+/relato-frontend/build
+
+# Backend (relato-backend)
+/relato-backend/target
+/relato-backend/pom.xml.tag
+/relato-backend/pom.xml.versionsBackup
+/relato-backend/pom.xml.releaseBackup
+/relato-backend/*.log
+/relato-backend/npm-debug.log*
