@@ -1,53 +1,61 @@
-import React, { useState } from 'react';
-// Importing routing components
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'; 
-import logo from './logo.svg'; 
-import './App.css'; 
-import LessonCreateForm from './LessonCreateForm';
-import LessonList from './LessonList'; 
-import LessonDetail from './LessonDetail'; // <-- IMPORTING NEW COMPONENT
-
-// New component to combine the list and form on the home page
-function Home() {
-    return (
-        <>
-            <LessonList />
-            <LessonCreateForm />
-        </>
-    );
-}
+import './App.css';
+import LessonList from './LessonList';
+import LessonCreateForm, { LessonEditWrapper } from './LessonCreateForm'; 
+import LessonDetail from './LessonDetail'; 
+import HealthCheckButton from './HealthCheckButton'; 
+import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
 
 function App() {
-    // ... (leaving state and checkConnection function as is)
-    // NOTE: The 'connectionStatus' state and logic are assumed to be here.
-    const [connectionStatus, setConnectionStatus] = useState('Checking...');
+  return (
+    <Router>
+      <div className="App">
+        <header className="App-header">
+          <Link to="/" style={{ textDecoration: 'none', color: 'white' }}>
+            <h1>Relato LMS</h1>
+          </Link>
+          <nav style={{ margin: '10px 0' }}>
+            <Link to="/" style={{ color: 'white', margin: '0 15px' }}>Lessons</Link>
+            <Link to="/admin" style={{ color: 'white', margin: '0 15px' }}>Admin</Link>
+          </nav>
+        </header>
 
-    return (
-        // Wrapping the entire application in the Router
-        <Router> 
-            <div className="App">
-                <header className="App-header">
-                    <img src={logo} className="App-logo" alt="logo" />
-                    <h1>Relato Project LMS</h1>
-
-                    {/* Connection check button... */}
-                    {/* ... (leaving the connection check block as is) */}
-                    <p>Status: <strong>{connectionStatus}</strong></p>
-                    <hr style={{width: '90%', margin: '20px 0'}} /> 
-                </header>
-                
-                {/* Route definitions */}
-                <Routes>
-                    {/* Home page: list + form */}
-                    <Route path="/" element={<Home />} /> 
-                    
-                    {/* Lesson detail page, with dynamic ID */}
-                    <Route path="/lesson/:id" element={<LessonDetail />} /> 
-                </Routes>
-                
+        <Routes>
+          {/* 1. ADMIN DASHBOARD - Create Mode */}
+          <Route path="/admin" element={
+            <div style={{ padding: '20px', maxWidth: '1200px', margin: '0 auto' }}>
+              <h2>Admin Dashboard (Create)</h2>
+              <HealthCheckButton />
+              <LessonCreateForm /> 
+              <hr style={{margin: '30px 0'}} />
+              <LessonList isAdmin={true} /> 
             </div>
-        </Router>
-    );
+          } />
+            
+          {/* 2. ADMIN DASHBOARD - Edit Mode */}
+          <Route path="/admin/edit/:id" element={
+            <div style={{ padding: '20px', maxWidth: '1200px', margin: '0 auto' }}>
+                <h2>Admin Dashboard (Edit)</h2>
+                <LessonEditWrapper /> 
+                <hr style={{margin: '30px 0'}} />
+                <LessonList isAdmin={true} />
+            </div>
+          } />
+
+          {/* 3. PUBLIC LESSON LIST */}
+          <Route path="/" element={
+            <div style={{ padding: '20px', maxWidth: '1200px', margin: '0 auto' }}>
+              <h2>All Lessons</h2>
+              <LessonList isAdmin={false} /> 
+            </div>
+          } />
+
+          {/* 4. LESSON DETAIL PAGE */}
+          <Route path="/lesson/:id" element={<LessonDetail />} />
+
+        </Routes>
+      </div>
+    </Router>
+  );
 }
 
 export default App;

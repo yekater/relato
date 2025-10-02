@@ -1,39 +1,28 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import LessonBlockRenderer from './LessonBlockRenderer'; // Мы создадим его позже
 
 function LessonDetail() {
     const { id } = useParams();
     const [lesson, setLesson] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [isRuleVisible, setIsRuleVisible] = useState(true); // НОВЫЙ СТЕЙТ ДЛЯ ПРАВИЛА
 
     useEffect(() => {
         const fetchLesson = async () => {
             try {
-                const res = await fetch(`/api/lessons/${id}`);
-                if (res.status === 404) {
-                    setError("Lesson not found.");
-                    setLoading(false);
-                    return;
+                // ПРОВЕРКА: используйте ваш URL!
+                const response = await fetch(`http://localhost:8080/api/lessons/${id}`); 
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
                 }
-                if (!res.ok) throw new Error(`HTTP error! Status: ${res.status}`);
-                const data = await res.json();
-
-                // Parse contentJson for each block
-                const parsedBlocks = data.contentBlocks.map(block => {
-                    let contentObj = {};
-                    try {
-                        contentObj = JSON.parse(block.contentJson);
-                    } catch (err) {
-                        console.error("Failed to parse contentJson:", err);
-                    }
-                    return { ...block, content: contentObj };
-                });
-
-                setLesson({ ...data, contentBlocks: parsedBlocks });
-            } catch (err) {
-                console.error("Failed to fetch lesson:", err);
-                setError("Failed to load lesson.");
+                const data = await response.json();
+                setLesson(data);
+                setError(null);
+            } catch (e) {
+                console.error("Fetch error: ", e);
+                setError(e.message);
             } finally {
                 setLoading(false);
             }
@@ -42,74 +31,72 @@ function LessonDetail() {
         fetchLesson();
     }, [id]);
 
-    if (loading) return <p>Loading lesson...</p>;
-    if (error) return <p style={{color: 'red'}}>{error} <Link to="/">Return to list</Link></p>;
-    if (!lesson) return null;
+    if (loading) return <div style={{textAlign: 'center', marginTop: '50px'}}>Загрузка урока...</div>;
+    if (error) return <div style={{textAlign: 'center', color: 'red', marginTop: '50px'}}>Ошибка при загрузке: {error}</div>;
+    if (!lesson) return <div style={{textAlign: 'center', marginTop: '50px'}}>Урок не найден.</div>;
 
-    const renderContentBlock = (block) => {
-        switch (block.type) {
-            case 'TEXT':
-                return (
-                    <p key={block.blockOrder} style={{ lineHeight: '1.6', fontSize: '1.1em' }}>
-                        {block.content.text}
-                    </p>
-                );
-            case 'FILL_BLANK_EXERCISE':
-                return (
-                    <div key={block.blockOrder} style={exerciseStyle}>
-                        <h4>Fill in the blanks</h4>
-                        <p>RU: {block.content.sentenceWithBlanks}</p>
-                        <p style={{color:'#888', fontStyle:'italic'}}>EN: {block.blockTranslation}</p>
-                    </div>
-                );
-            case 'DROPDOWN_EXERCISE':
-                return (
-                    <div key={block.blockOrder} style={exerciseStyle}>
-                        <h4>Select the correct option</h4>
-                        <p>RU: {block.content.sentenceSegments.map(seg => 
-                            Array.isArray(seg) ? '[...]' : seg
-                        ).join('')}</p>
-                        <p style={{color:'#888', fontStyle:'italic'}}>EN: {block.blockTranslation}</p>
-                    </div>
-                );
-            default:
-                return <p key={block.blockOrder}>Unknown block type: {block.type}</p>;
-        }
+    // --- СТИЛИ ДЛЯ МАКЕТА ---
+    const columnContainerStyle = {
+        display: 'flex',
+        flexWrap: 'wrap', // Для адаптивности
+        gap: '20px',
+        marginTop: '20px'
+    };
+    
+    // Правило всегда слева, занимает 100% на мобильных, 30% на десктопе
+    const ruleColumnStyle = {
+        flex: '1 1 30%', 
+        padding: '15px',
+        border: '1px solid #ddd',
+        borderRadius: '5px',
+        background: '#f9f9f9',
+        order: isRuleVisible ? 1 : 2 // Если правило скрыто, оно становится невидимым
+    };
+
+    // Контент всегда справа, занимает 100% на мобильных, 65% на десктопе
+    const contentColumnStyle = {
+        flex: '1 1 65%', 
+        order: 2 
     };
 
     return (
-        <div style={{ padding:'20px', maxWidth:'900px', margin:'0 auto' }}>
-            <Link to="/" style={{ display:'block', marginBottom:'20px', color:'#007bff' }}>&larr; Return to Lesson List</Link>
-            <h1>{lesson.title}</h1>
-            <p style={{color:'#6c757d', fontStyle:'italic'}}>{lesson.subtitle}</p>
-            <hr />
+        <div style={{ padding: '20px', maxWidth: '1200px', margin: '0 auto' }}>
+            <h2>{lesson.title}</h2>
+            <p style={{ color: '#666', marginBottom: '20px' }}>{lesson.subtitle}</p>
+            
+            <div style={columnContainerStyle}>
+                
+                {/* КОЛОНКА ПРАВИЛА (Скрываемая) */}
+                <div style={ruleColumnStyle}>
+                    <button 
+                        onClick={() => setIsRuleVisible(!isRuleVisible)}
+                        style={{ background: '#007bff', color: 'white', border: 'none', padding: '5px 10px', borderRadius: '3px', cursor: 'pointer', marginBottom: '10px' }}
+                    >
+                        {isRuleVisible ? 'Скрыть правило 👆' : 'Показать правило 👇'}
+                    </button>
+                    
+                    {isRuleVisible && (
+                        <div style={{marginTop: '10px'}}>
+                            <h3>Правило:</h3>
+                            <p>{lesson.explanationText}</p>
+                            <p style={{fontStyle: 'italic', color: '#888'}}>({lesson.explanationTranslation})</p>
+                        </div>
+                    )}
+                </div>
 
-            <div style={{ marginBottom:'30px', borderLeft:'3px solid #007bff', paddingLeft:'15px' }}>
-                <h3>Explanation (RU)</h3>
-                <p>{lesson.explanationText}</p>
-                <h4 style={{color:'#28a745'}}>Translation (EN)</h4>
-                <p>{lesson.explanationTranslation}</p>
+                {/* КОЛОНКА КОНТЕНТА И ЗАДАНИЙ */}
+                <div style={contentColumnStyle}>
+                    {/* Здесь мы будем рендерить контентБлоки 
+                        Каждый блок будет рендериться LessonBlockRenderer'ом, который мы создадим.
+                    */}
+                    {lesson.contentBlocks.map(block => (
+                        <LessonBlockRenderer key={block.blockOrder} block={block} />
+                    ))}
+                </div>
             </div>
-
-            <hr />
-
-            <h2>Lesson Content</h2>
-            <div>
-                {lesson.contentBlocks
-                    .sort((a,b) => a.blockOrder - b.blockOrder)
-                    .map(renderContentBlock)
-                }
-            </div>
+            
         </div>
     );
 }
-
-const exerciseStyle = {
-    border: '1px solid #ffc107',
-    backgroundColor: '#fffbe6',
-    padding: '15px',
-    borderRadius: '8px',
-    marginBottom: '20px'
-};
 
 export default LessonDetail;
