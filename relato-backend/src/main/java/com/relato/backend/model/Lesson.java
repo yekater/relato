@@ -1,18 +1,20 @@
 package com.relato.backend.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import jakarta.persistence.*;
-import lombok.*;
-import org.hibernate.annotations.CreationTimestamp;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.UpdateTimestamp;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Represents a single Lesson in the Relato LMS.
- */
-@Entity
 @Data
+@Entity
 @NoArgsConstructor
 @AllArgsConstructor
 public class Lesson {
@@ -21,57 +23,92 @@ public class Lesson {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // --- Core Metadata
-    private String title;        // Lesson title (e.g., "Genitive Case")
-    private String description;  // Brief lesson description
+    private String title;
 
+    private String subtitle;
+
+    @Column(columnDefinition = "TEXT")
+    private String description;
+
+    // Tags stored as a separate table
     @ElementCollection
-    private List<String> tags;   // Tags for search (e.g., "A2", "Genitive")
+    @CollectionTable(name = "lesson_tags", joinColumns = @JoinColumn(name = "lesson_id"))
+    @Column(name = "tag")
+    private List<String> tags = new ArrayList<>();
 
-    // New field for filtering lessons by a key preposition (e.g., "из")
-    private String mainPreposition;
+    // Explanation text
+    @Column(columnDefinition = "TEXT")
+    private String explanationText;
 
-    @CreationTimestamp
-    private Instant createdAt;
+    // Translation of the explanation
+    @Column(columnDefinition = "TEXT")
+    private String explanationTranslation;
+
+    // Content blocks stored as JSON
+    @Column(columnDefinition = "TEXT")
+    @Convert(converter = LessonContentBlocksConverter.class)
+    private List<LessonContentBlock> contentBlocks = new ArrayList<>();
+
+    private LocalDateTime createdAt = LocalDateTime.now();
 
     @UpdateTimestamp
-    private Instant updatedAt;
+    private LocalDateTime updatedAt;
 
-    // --- i18n Support
-    private String subtitle; // Translation of the title
-
-    @Lob
-    private String explanationText; // Main explanation in Russian
-    private String explanationTranslation; // Translation of explanation
-
-    // --- Content Blocks
-    @ElementCollection
-    private List<LessonContentBlock> contentBlocks;
-
-    // Enum for block types
-    public enum BlockType {
-        TEXT,
-        IMAGE,
-        FILL_BLANK_EXERCISE,
-        DRAG_DROP_EXERCISE,
-        DROPDOWN_EXERCISE
-    }
-
-    @Embeddable
+    // =========================================================
+    // Content block wrapper
+    // =========================================================
     @Data
     @NoArgsConstructor
     @AllArgsConstructor
     public static class LessonContentBlock {
-        private int blockOrder;
+        private String type;
 
-        @Enumerated(EnumType.STRING)
-        private BlockType type;
+        @JsonIgnoreProperties(ignoreUnknown = true)
+        private LessonBlockData data;
+    }
 
-        // Stores content details (text, image URL, exercise JSON)
-        @Lob
-        private String contentJson;
+    // =========================================================
+    // Base interface for polymorphic content
+    // =========================================================
+    @JsonTypeInfo(
+            use = JsonTypeInfo.Id.NAME,
+            include = JsonTypeInfo.As.EXTERNAL_PROPERTY,
+            property = "type",
+            defaultImpl = TextBlockData.class
+    )
+    @JsonSubTypes({
+            @JsonSubTypes.Type(value = TextBlockData.class, name = "text"),
+            @JsonSubTypes.Type(value = ImageBlockData.class, name = "image"),
+            @JsonSubTypes.Type(value = FillInTheBlankBlockData.class, name = "fill_in_the_blank")
+    })
+    public interface LessonBlockData {
+    }
 
-        @Lob
-        private String blockTranslation;
+    // =========================================================
+    // Specific block types
+    // =========================================================
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class TextBlockData implements LessonBlockData {
+        private String text;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ImageBlockData implements LessonBlockData {
+        private String imageUrl;
+        private String caption;
+        private String width;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class FillInTheBlankBlockData implements LessonBlockData {
+        private String text;
+        private List<String> answers = new ArrayList<>();
+        private String hint;
     }
 }
