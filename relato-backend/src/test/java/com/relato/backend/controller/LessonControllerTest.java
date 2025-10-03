@@ -37,19 +37,6 @@ public class LessonControllerTest {
 
     @BeforeEach
     public void setup() {
-        lesson = new Lesson(
-                1L,
-                "Title Example",
-                "Subtitle Example",
-                "Description Example",
-                null, // no mainPreposition
-                Collections.singletonList("tag1"),
-                "Explanation text",
-                "Explanation translation",
-                Collections.emptyList(),
-                LocalDateTime.now(),
-                LocalDateTime.now()
-        );
     }
 
     @Test

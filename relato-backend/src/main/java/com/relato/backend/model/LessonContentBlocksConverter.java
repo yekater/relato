@@ -10,12 +10,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Converter
-public class LessonContentBlocksConverter implements AttributeConverter<List<Lesson.LessonContentBlock>, String> {
+public class LessonContentBlocksConverter implements AttributeConverter<List<LessonContentBlock>, String> {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Override
-    public String convertToDatabaseColumn(List<Lesson.LessonContentBlock> contentBlocks) {
+    public String convertToDatabaseColumn(List<LessonContentBlock> contentBlocks) {
         if (contentBlocks == null || contentBlocks.isEmpty()) {
             return "[]";
         }
@@ -27,13 +27,15 @@ public class LessonContentBlocksConverter implements AttributeConverter<List<Les
     }
 
     @Override
-    public List<Lesson.LessonContentBlock> convertToEntityAttribute(String dbData) {
-        if (dbData == null || dbData.isBlank()) {
+    public List<LessonContentBlock> convertToEntityAttribute(String dbData) {
+        if (dbData == null) {
             return new ArrayList<>();
         }
         try {
-            return objectMapper.readValue(dbData,
-                    objectMapper.getTypeFactory().constructCollectionType(List.class, Lesson.LessonContentBlock.class));
+            return objectMapper.readValue(
+                    dbData,
+                    objectMapper.getTypeFactory().constructCollectionType(List.class, LessonContentBlock.class)
+            );
         } catch (IOException e) {
             throw new RuntimeException("Error converting JSON to LessonContentBlock list", e);
         }

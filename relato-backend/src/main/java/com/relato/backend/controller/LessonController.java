@@ -6,10 +6,11 @@ import com.relato.backend.service.LessonService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Optional;
 
 @RestController
-@RequestMapping("/lessons")
+@RequestMapping("/api/lesson")
 public class LessonController {
 
     private final LessonService lessonService;
@@ -35,12 +36,8 @@ public class LessonController {
 
     // Get all lessons with optional search and pagination
     @GetMapping
-    public ResponseEntity<LessonListResponse> getAllLessons(
-            @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "10") int pageSize,
-            @RequestParam(required = false) String search
-    ) {
-        LessonListResponse response = lessonService.getAllLessons(page, pageSize, search);
+    public ResponseEntity<List<Lesson>> getAllLessons() {
+        List<Lesson> response = lessonService.getAllLessons();
         return ResponseEntity.ok(response);
     }
 

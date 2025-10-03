@@ -8,6 +8,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -31,26 +32,29 @@ public class LessonService {
     }
 
     // List lessons with search and pagination
-    public LessonListResponse getAllLessons(int page, int pageSize, String search) {
+    public LessonListResponse getPageLessons(int page, int pageSize, String search) {
         int zeroBasedPage = Math.max(0, page - 1);
         PageRequest pageable = PageRequest.of(zeroBasedPage, pageSize, Sort.by("id").descending());
 
         Page<Lesson> lessonPage;
 
-        if (search != null && !search.isBlank()) {
+        if (search != null) {
             lessonPage = lessonRepository.findByTitleContainingIgnoreCaseOrTagsContainingIgnoreCase(search, search, pageable);
         } else {
             lessonPage = lessonRepository.findAll(pageable);
         }
 
-        LessonListResponse.Meta meta = new LessonListResponse.Meta(
+        LessonListResponse meta = new LessonListResponse(
                 lessonPage.getNumber() + 1, // back to 1-based page
                 lessonPage.getSize(),
-                lessonPage.getTotalElements(),
-                lessonPage.getTotalPages()
+                "test"
         );
 
         return new LessonListResponse(lessonPage.getContent(), meta);
+    }
+
+    public List<Lesson> getAllLessons(){
+        return lessonRepository.findAll();
     }
 
     // Update an existing lesson
